@@ -270,13 +270,12 @@ func TestRecordHeartbeatPauseResetCancelFlags(t *testing.T) {
 	require.NoError(t, err)
 
 	testCases := []struct {
-		name          string
-		status        activitypb.ActivityExecutionStatus
-		pauseState    *activitypb.ActivityPauseState
-		activityReset bool
-		wantPaused    bool
-		wantReset     bool
-		wantCancel    bool
+		name       string
+		status     activitypb.ActivityExecutionStatus
+		pauseState *activitypb.ActivityPauseState
+		wantPaused bool
+		wantReset  bool
+		wantCancel bool
 	}{
 		{
 			name:   "no pause or reset returns zero flags",
@@ -286,10 +285,9 @@ func TestRecordHeartbeatPauseResetCancelFlags(t *testing.T) {
 			// Regression guard: reset must propagate to the next heartbeat response
 			// immediately so the worker can abort the in-flight attempt; previously
 			// reset was withheld until the next retry.
-			name:          "reset set propagates ActivityReset on next heartbeat",
-			status:        activitypb.ACTIVITY_EXECUTION_STATUS_STARTED,
-			activityReset: true,
-			wantReset:     true,
+			name:      "RESET_REQUESTED status propagates ActivityReset on next heartbeat",
+			status:    activitypb.ACTIVITY_EXECUTION_STATUS_RESET_REQUESTED,
+			wantReset: true,
 		},
 		{
 			name:       "pause set propagates ActivityPaused",
@@ -298,19 +296,16 @@ func TestRecordHeartbeatPauseResetCancelFlags(t *testing.T) {
 			wantPaused: true,
 		},
 		{
-			name:          "pause and reset both propagate",
-			status:        activitypb.ACTIVITY_EXECUTION_STATUS_STARTED,
-			pauseState:    &activitypb.ActivityPauseState{PauseTime: timestamppb.New(testTime)},
-			activityReset: true,
-			wantPaused:    true,
-			wantReset:     true,
+			name:       "pause and reset both propagate",
+			status:     activitypb.ACTIVITY_EXECUTION_STATUS_RESET_REQUESTED,
+			pauseState: &activitypb.ActivityPauseState{PauseTime: timestamppb.New(testTime)},
+			wantPaused: true,
+			wantReset:  true,
 		},
 		{
-			name:          "cancel requested coexists with reset",
-			status:        activitypb.ACTIVITY_EXECUTION_STATUS_CANCEL_REQUESTED,
-			activityReset: true,
-			wantCancel:    true,
-			wantReset:     true,
+			name:       "cancel requested status propagates CancelRequested",
+			status:     activitypb.ACTIVITY_EXECUTION_STATUS_CANCEL_REQUESTED,
+			wantCancel: true,
 		},
 	}
 
@@ -334,7 +329,6 @@ func TestRecordHeartbeatPauseResetCancelFlags(t *testing.T) {
 					Status:           tc.status,
 					HeartbeatTimeout: durationpb.New(0),
 					PauseState:       tc.pauseState,
-					ActivityReset:    tc.activityReset,
 				},
 				LastAttempt: chasm.NewDataField(ctx, &activitypb.ActivityAttemptState{Count: attempt}),
 			}

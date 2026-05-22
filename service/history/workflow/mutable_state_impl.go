@@ -6150,6 +6150,8 @@ func (ms *MutableStateImpl) ApplyWorkflowExecutionSignaled(
 			nil,
 		)
 	}
+
+	// Persist the link to the signaler for CHASM-based workflows.
 	requestID := signalEventAttrs.WorkflowExecutionSignaledEventAttributes.GetRequestId()
 	if requestID != "" && ms.ChasmSignalBacklinksEnabled() {
 		ctx := context.Background()

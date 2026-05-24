@@ -129,6 +129,22 @@ func (s *Suite[T]) AwaitTruef(fn func() bool, timeout, interval time.Duration, m
 	await.RequireTruef(s.T(), fn, timeout, interval, msg, args...)
 }
 
+// Await2 calls fn repeatedly until all assertions pass. With no options the
+// defaults apply (15s total, 100ms interval, no per-attempt cap). Configure
+// with [await.WithTimeout], [await.WithInterval], [await.WithAttemptTimeout],
+// [await.WithMessagef].
+func (s *Suite[T]) Await2(fn func(T), opts ...await.Option) {
+	t := s.T()
+	await.Require2(s.Context(), t, func(at *await.T) {
+		fn(s.copySuite(t, false, at, at.Context()).(T))
+	}, opts...)
+}
+
+// AwaitTrue2 is the option-based variant of [AwaitTrue]. See [Await2].
+func (s *Suite[T]) AwaitTrue2(fn func() bool, opts ...await.Option) {
+	await.RequireTrue2(s.T(), fn, opts...)
+}
+
 // Run discovers and runs all exported Test* methods on the given suite in parallel.
 //
 // Each method gets its own fresh suite instance initialized for the subtest's
